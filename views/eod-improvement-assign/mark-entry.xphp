@@ -1,0 +1,85 @@
+<?php
+
+use yii\helpers\Html;
+use yii\widgets\ActiveForm;
+
+$this->title = 'EOD Improvement Mark Entry';
+?>
+
+<h3><?= Html::encode($this->title) ?></h3>
+
+<?php $form = ActiveForm::begin(); ?>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Sl No</th>
+            <th>Registration No</th>
+            <th>Semester</th>
+            <th>Paper Code</th>
+            <th>Subject</th>
+            <th>Component</th>
+            <th>Mark Entry</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        <?php foreach ($models as $i => $model): ?>
+            <tr>
+                <td><?= $i + 1 ?></td>
+
+                <td><?= Html::encode($model->stu_regno) ?></td>
+
+                <td><?= Html::encode($model->stu_semester) ?></td>
+
+                <td><?= Html::encode($model->paper_code) ?></td>
+
+                <td><?= Html::encode($model->paper_name) ?></td>
+
+                <td><?= Html::encode($model->component) ?></td>
+
+                <td>
+                    <?php if (strtoupper($model->component) == 'LAB'): ?>
+
+                        <label>Lab Exam / 30</label>
+                        <?= Html::input('number', "marks[$model->id][mark_float]", $model->mark_float, [
+                            'class' => 'form-control',
+                            'step' => '0.01',
+                            'min' => 0,
+                            'max' => 30,
+                            'placeholder' => 'Enter lab exam mark out of 30'
+                        ]) ?>
+
+                        <br>
+
+                        <label>Lab Experiment / 60</label>
+                        <?= Html::input('number', "marks[$model->id][lab_mark]", $model->lab_mark, [
+                            'class' => 'form-control',
+                            'step' => '0.01',
+                            'min' => 0,
+                            'max' => 60,
+                            'placeholder' => 'Enter lab experiment mark out of 60'
+                        ]) ?>
+
+                    <?php else: ?>
+
+                        <label>Internal Mark</label>
+                        <?= Html::input('number', "marks[$model->id][mark_float]", $model->mark_float, [
+                            'class' => 'form-control',
+                            'step' => '0.01',
+                            'min' => 0,
+                            'placeholder' => 'Enter internal mark'
+                        ]) ?>
+
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    </tbody>
+</table>
+
+<?= Html::submitButton('Save Marks', [
+    'class' => 'btn btn-success'
+]) ?>
+
+<?php ActiveForm::end(); ?>

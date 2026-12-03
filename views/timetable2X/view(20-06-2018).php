@@ -1,0 +1,1617 @@
+<?php
+
+use yii\helpers\Html;
+use yii\widgets\DetailView;
+use app\modules\academics\models\SectionHouseSubjectTeacher;
+use app\modules\academics\models\HouseDefined;
+use app\modules\academics\models\RoomsDefined;
+use app\modules\academics\models\Tablesheetmaster;
+use app\modules\academics\models\Timetablemaster;
+use app\modules\course\models\Subjects;
+use app\modules\course\models\SectionDefined;
+use app\modules\employee\models\EmpInfo;
+use app\modules\course\models\Courses;
+use app\modules\course\models\Batches;
+use yii\helpers\Url;
+
+
+/* @var $this yii\web\View */
+/* @var $model app\models\City */
+
+$this->title = $model->tt_id;
+$this->params['breadcrumbs'][] = ['label' => Yii::t('academics', 'Academics'), 'url' => ['default/index']];
+$this->params['breadcrumbs'][] = ['label' => Yii::t('academics', 'Manage Timetable'), 'url' => ['index']];
+$this->params['breadcrumbs'][] = $this->title;
+?>
+  <div class="col-xs-12">
+  <div class="col-lg-8 col-sm-8 col-xs-12 no-padding edusecArLangCss"><h3 class="box-title"><i class="fa fa-search"></i> <?php echo Yii::t('academics', 'Timetable'); ?></h3></div>
+  <div class="col-lg-4 col-sm-4 col-xs-12 no-padding" style="padding-top: 20px !important;">
+    <div class="col-xs-4 left-padding">
+    <?= Html::a(Yii::t('academics', 'Back'), ['index'], ['class' => 'btn btn-block btn-back']) ?>
+    </div>
+    <div class="col-xs-4 left-padding">
+     <?= Html::a('Preview', Url::to('http://timetable.gift.edu.in/tt-view.php?c='.$model->tt_course_id.'&b='.$model->tt_batch_id.'&sem='.$model->tt_semester.'&st='.$model->tt_section_house_type.'&s='.$model->tt_section_house_id, true), ['class' => 'btn btn-block btn-success','target'=>'_blank']) ?>
+    </div>
+     <div class="col-xs-4 left-padding">
+     <?= Html::a(Yii::t('academics', 'Publish'), ['publish', 'id' => $model->tt_id], ['class' => 'btn btn-block btn-info']) ?>
+    </div>
+     
+        
+   </div>
+</div>
+  
+<div class="col-xs-12">
+<div class="box box-primary view-item">
+  <div class="timetable-view">
+     <?php
+if ($model->tt_id<>''){
+if (isset($_POST["shstidstoupdate"]) AND isset($_POST["periodtime"]))
+{
+
+  $updatetheseids=$_POST["shstidstoupdate"];
+  $updatetothistime=$_POST["periodtime"];
+  if ($updatetheseids!='' AND $updatetothistime!='')
+  {
+    $array=explode(',',$updatetheseids);
+    foreach ($array as $b1) {
+      \Yii::$app->db->createCommand("UPDATE section_house_subject_teacher SET duration='$updatetothistime' WHERE shst_id='$b1'")
+//->bindValue(':duration', $updatetothistime)
+->execute();
+    }
+  }
+
+}
+
+$queryfetchsubjectsandgroups = SectionHouseSubjectTeacher::find()->select(['shst_subject_id','student_group','duration'])->distinct()->andWhere(['shst_course_id'=>$model->tt_course_id, 'shst_batch_id'=>$model->tt_batch_id, 'shst_semester'=>$model->tt_semester, 'shst_section_house_type'=>$model->tt_section_house_type, 'shst_section_house_id'=>$model->tt_section_house_id])->groupBy(['shst_course_id','shst_batch_id','shst_semester','shst_section_house_type','shst_section_house_id','shst_subject_id','student_group','duration'])->orderBy(['shst_subject_id' => SORT_ASC,'student_group' =>SORT_ASC])->all();
+
+
+if (isset($queryfetchsubjectsandgroups))
+{
+  if (count($queryfetchsubjectsandgroups)>0)
+  {
+    //echo count($queryfetchsubjectsandgroups);
+  	$diff =strtotime($model->endtime)-strtotime($model->starttime);
+                $hours= floor($diff/(60*60));
+                $mins= floor(($diff-($hours*60*60))/60);
+                $mincell="0";
+                if ($mins>=30){$mincell="1";}
+                $totalcells="0";
+$totalcells=($hours*2)+$mincell;
+if ($totalcells=='0'){echo "<font color=\"red\">Error! Can't Display Data to Generate Timetable. Please go Back and check wheather you have entered correct class start time and end time.</font>";}
+else
+{
+  if (isset($_GET["cell"]))
+{
+$currentcell=$_GET["cell"];
+}
+else
+{
+$currentcell=1;
+}
+
+ if (isset($_GET["room"]))
+{
+$roomtoallot=$_GET["room"];
+}
+else
+{
+$roomtoallot=0;
+}
+
+if ($currentcell/6<='1')
+{
+$starttimetocheck=$model->starttime;
+$endtimetocheck=date('h:i A',strtotime('+30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'1' AND $currentcell/6<='2')
+{
+$starttimetocheck=date('h:i A',strtotime('+30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+1 hour',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'2' AND $currentcell/6<='3')
+{
+$starttimetocheck=date('h:i A',strtotime('+1 hour',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+1 hour 30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'3' AND $currentcell/6<='4')
+{
+$starttimetocheck=date('h:i A',strtotime('+1 hour 30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+2 hours',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'4' AND $currentcell/6<='5')
+{
+$starttimetocheck=date('h:i A',strtotime('+2 hours',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+2 hours 30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'5' AND $currentcell/6<='6')
+{
+$starttimetocheck=date('h:i A',strtotime('+2 hours 30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+3 hours',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'6' AND $currentcell/6<='7')
+{
+$starttimetocheck=date('h:i A',strtotime('+3 hours',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+3 hours 30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'7' AND $currentcell/6<='8')
+{
+$starttimetocheck=date('h:i A',strtotime('+3 hours 30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+4 hours',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'8' AND $currentcell/6<='9')
+{
+$starttimetocheck=date('h:i A',strtotime('+4 hours',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+4 hours 30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'9' AND $currentcell/6<='10')
+{
+$starttimetocheck=date('h:i A',strtotime('+4 hours 30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+5 hours',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'10' AND $currentcell/6<='11')
+{
+$starttimetocheck=date('h:i A',strtotime('+5 hours',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+5 hours 30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'11' AND $currentcell/6<='12')
+{
+$starttimetocheck=date('h:i A',strtotime('+5 hours 30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+6 hours',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'12' AND $currentcell/6<='13')
+{
+$starttimetocheck=date('h:i A',strtotime('+6 hours',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+6 hours 30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'13' AND $currentcell/6<='14')
+{
+$starttimetocheck=date('h:i A',strtotime('+6 hours 30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+7 hours',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'14' AND $currentcell/6<='15')
+{
+$starttimetocheck=date('h:i A',strtotime('+7 hours',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+7 hours 30 minutes',strtotime($model->starttime)));
+}
+else if ($currentcell/6>'15' AND $currentcell/6<='16')
+{
+$starttimetocheck=date('h:i A',strtotime('+7 hours 30 minutes',strtotime($model->starttime)));
+$endtimetocheck=date('h:i A',strtotime('+8 hours',strtotime($model->starttime)));
+}
+
+$cellid=$currentcell;
+if ($cellid==1 or $cellid==7 or $cellid==13 or $cellid==19 or $cellid==25 or $cellid==31 or $cellid==37 or $cellid==43 or $cellid==49 or $cellid==55 or $cellid==61 or $cellid==67 or $cellid==73 or $cellid==79 or $cellid==85)
+{
+  $tt_day='1';
+}
+if ($cellid==2 or $cellid==8 or $cellid==14 or $cellid==20 or $cellid==26 or $cellid==32 or $cellid==38 or $cellid==44 or $cellid==50 or $cellid==56 or $cellid==62 or $cellid==68 or $cellid==74 or $cellid==80 or $cellid==86)
+{
+  $tt_day='2';
+}
+if ($cellid==3 or $cellid==9 or $cellid==15 or $cellid==21 or $cellid==27 or $cellid==33 or $cellid==39 or $cellid==45 or $cellid==51 or $cellid==57 or $cellid==63 or $cellid==69 or $cellid==75 or $cellid==81 or $cellid==87)
+{
+  $tt_day='3';
+}
+if ($cellid==4 or $cellid==10 or $cellid==16 or $cellid==22 or $cellid==28 or $cellid==34 or $cellid==40 or $cellid==46 or $cellid==52 or $cellid==58 or $cellid==64 or $cellid==70 or $cellid==76 or $cellid==82 or $cellid==88)
+{
+  $tt_day='4';
+}
+if ($cellid==5 or $cellid==11 or $cellid==17 or $cellid==23 or $cellid==29 or $cellid==35 or $cellid==41 or $cellid==47 or $cellid==53 or $cellid==59 or $cellid==65 or $cellid==71 or $cellid==77 or $cellid==83 or $cellid==89)
+{
+  $tt_day='5';
+}
+if ($cellid==6 or $cellid==12 or $cellid==18 or $cellid==24 or $cellid==30 or $cellid==36 or $cellid==42 or $cellid==48 or $cellid==54 or $cellid==60 or $cellid==66 or $cellid==72 or $cellid==78 or $cellid==84 or $cellid==90)
+{
+  $tt_day='6';
+}
+
+
+
+$suruz=$starttimetocheck;
+$suruendz=$endtimetocheck;
+
+if ($model->tt_semester=='1' or $model->tt_semester=='3' or $model->tt_semester=='5' or $model->tt_semester=='7')
+{
+  $semestercheck="O";
+}
+else if ($model->tt_semester=='2' or $model->tt_semester=='4' or $model->tt_semester=='6' or $model->tt_semester=='8')
+{
+  $semestercheck="E";
+}
+
+ if ($roomtoallot!='' AND $roomtoallot!='')
+ {
+  $roomloadedatthistimecheckforassigning = Tablesheetmaster::find()->andWhere(['tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suruz,'timeto'=>$suruendz,'room_no'=>$roomtoallot])->all();
+  if (isset($roomloadedatthistimecheckforassigning) AND count($roomloadedatthistimecheckforassigning)>0)
+  {
+    
+    \Yii::$app->db->createCommand("UPDATE tablesheet SET room_no='' WHERE tt_day='$tt_day' AND oddeven='$semestercheck' AND timefrom='$suruz' AND timeto='$suruendz' AND room_no='$roomtoallot' AND cell='$cellid' AND course_tt='$model->tt_course_id' AND batch_tt='$model->tt_batch_id' AND sectionhousetype_tt='$model->tt_section_house_type' AND sectionhousename_tt='$model->tt_section_house_id'")
+//->bindValue(':duration', $updatetothistime)
+->execute();
+  }
+  else
+  {
+   // echo"$roomtoallot";
+\Yii::$app->db->createCommand("UPDATE tablesheet SET room_no='$roomtoallot' WHERE tt_day='$tt_day' AND oddeven='$semestercheck' AND timefrom='$suruz' AND timeto='$suruendz' AND cell='$cellid' AND room_no='' AND course_tt='$model->tt_course_id' AND batch_tt='$model->tt_batch_id' AND sectionhousetype_tt='$model->tt_section_house_type' AND sectionhousename_tt='$model->tt_section_house_id'")
+//->bindValue(':duration', $updatetothistime)
+->execute();
+  }
+ }   
+
+######## DELETE
+
+ if (isset($_POST["celltodelete"]))
+{
+$celletobedeletednow=$_POST["room"];
+//echo $celletobedeletednow;
+}
+if (isset($_POST["combinewithcell"]) && isset($_POST["tablesheetidtocombine"]) && isset($_POST["subjectidtocombine"]) && isset($_POST["facultytocombine"]) && isset($_POST["studentgrouptocombine"]))
+{
+
+
+$isfacultyexistforcombineclass = SectionHouseSubjectTeacher::find()->andWhere(['shst_course_id'=>$model->tt_course_id, 'shst_batch_id'=>$model->tt_batch_id, 'shst_semester'=>$model->tt_semester, 'shst_section_house_type'=>$model->tt_section_house_type, 'shst_section_house_id'=>$model->tt_section_house_id,'shst_subject_id'=>$_POST["subjectidtocombine"],'student_group'=>$_POST["studentgrouptocombine"],'shst_teacher_id'=>$_POST["facultytocombine"]])->one();
+
+if (isset($isfacultyexistforcombineclass))
+{
+  //echo "we entered here also";
+if ($isfacultyexistforcombineclass->shst_semester=='1' or $isfacultyexistforcombineclass->shst_semester=='3' or $isfacultyexistforcombineclass->shst_semester=='5' or $isfacultyexistforcombineclass->shst_semester=='7')
+{
+$smsr="O";
+}
+else if ($isfacultyexistforcombineclass->shst_semester=='2' or $isfacultyexistforcombineclass->shst_semester=='4' or $isfacultyexistforcombineclass->shst_semester=='6' or $isfacultyexistforcombineclass->shst_semester=='8')
+{
+$smsr="E";
+}
+
+  $c_b = Yii::$app->getid->getId();
+$c_a = $model->created_at= new \yii\db\Expression('NOW()');
+
+Yii::$app->db->createCommand()->insert('tablesheet', ['cell'=>$_POST["combinewithcell"],'course_tt'=>$model->tt_course_id,'batch_tt' => $model->tt_batch_id,'semester_tt' => $model->tt_semester,'sectionhousetype_tt' => $model->tt_section_house_type,'sectionhousename_tt' => $model->tt_section_house_id,'subject_tt' => $_POST["subjectidtocombine"],'faculty_namett'=>$_POST["facultytocombine"],'faculty_typett' => $isfacultyexistforcombineclass->teacher_type,  'student_group'=>$_POST["studentgrouptocombine"],'tt_day' => Tablesheetmaster::findOne($_POST["tablesheetidtocombine"])->tt_day,'timefrom' => Tablesheetmaster::findOne($_POST["tablesheetidtocombine"])->timefrom,'timeto' => Tablesheetmaster::findOne($_POST["tablesheetidtocombine"])->timeto,'oddeven'=>$smsr,'room_no'=>'','created_at'=>$c_a,'created_by'=>$c_b])->execute();
+}
+
+
+}
+####################
+
+
+//echo 'make 30 minute '.$totalcells.' cells for total '.$hours.':'.$mins;  
+    ?>
+  
+  
+<!DOCTYPE html>
+<html>
+<head>
+  <title>
+    Time Table Management System
+  </title>
+  
+      <script src="http://code.jquery.com/jquery-1.10.2.js"></script>
+   
+    
+    
+  <script src="script.js"></script>
+  
+  <link rel="stylesheet" type="text/css" href="style.css">
+  
+    
+  
+</head>
+<body>
+
+<div class="Table">
+    <div class="Title">
+  <p> </p>
+        <p>GIFT Time Table</p>
+    <p><?php
+    echo Batches::findone($model->tt_batch_id)->batch_name." / ".$model->tt_semester."/";
+if ($model->tt_section_house_type=='S'){echo SectionDefined::findone($model->tt_section_house_id)->section_name;}
+if ($model->tt_section_house_type=='H'){echo HouseDefined::findone($model->tt_section_house_id)->section_name;}
+?>
+    </P>
+    </div>
+
+
+<table><tr>
+<td valign="top">
+
+<table><tr></tr>
+<?php
+$labroomsfetch = RoomsDefined::find()->select(['room_no'])->where(['room_type'=>'Lab'])->orderBy(['room_no' => SORT_ASC])->all();
+$theoryroomsfetch = RoomsDefined::find()->select(['room_no'])->where(['room_type'=>'Theory'])->orderBy(['room_no' => SORT_ASC])->all();
+$roomcounter="0";
+foreach ($labroomsfetch as $roomkey => $roomvalue) {
+
+$roomloadedatthistime = Tablesheetmaster::find()->andWhere(['tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suruz,'timeto'=>$suruendz,'room_no'=>$roomvalue->room_no])->all();
+
+if (isset($roomloadedatthistime) AND count($roomloadedatthistime)>0)
+{
+  $isrromassociatedwithcurrenttimetable = Tablesheetmaster::find()->andWhere(['course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suruz,'timeto'=>$suruendz,'room_no'=>$roomvalue->room_no])->all();
+
+if (isset($isrromassociatedwithcurrenttimetable) and count($isrromassociatedwithcurrenttimetable)>0)
+{
+ if ($roomcounter%2=='0')
+  {
+    ?>
+    <tr><td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+  }
+   else if ($roomcounter%2!='0')
+  {
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td></tr>
+      <?php
+  } 
+}
+ 
+else
+{
+ $displayonlyone = Tablesheetmaster::find()->andWhere(['tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suruz,'timeto'=>$suruendz,'room_no'=>$roomvalue->room_no])->one();
+
+  $here=Courses::findOne($displayonlyone->course_tt)->course_name;
+if ($displayonlyone->semester_tt=='1'){$sempostfix=$displayonlyone->semester_tt."ST";}
+else if ($displayonlyone->semester_tt=='2'){$sempostfix=$displayonlyone->semester_tt."ND";}
+else if ($displayonlyone->semester_tt=='3'){$sempostfix=$displayonlyone->semester_tt."RD";}
+else{$sempostfix=$displayonlyone->semester_tt."TH";}
+
+
+if ($displayonlyone->sectionhousetype_tt=='H')
+{
+$consumedsecis=HouseDefined::findOne($displayonlyone->sectionhousename_tt)->section_name;
+}
+else if ($displayonlyone->sectionhousetype_tt=='S')
+{
+$consumedsecis=SectionDefined::findOne($displayonlyone->sectionhousename_tt)->section_name;
+}
+
+ if ($roomcounter%2=='0')
+  {
+
+   
+if (isset($here) AND isset($sempostfix) AND isset($consumedsecis)){
+  ?>
+<tr><td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div title='<?php echo $here.' '.$sempostfix.' '.$consumedsecis;?>'><?php echo$roomvalue->room_no;?></div></td>
+<?php
+}
+else{
+  ?>
+    <tr><td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div><?php echo$roomvalue->room_no;?></div></td>
+   
+      <?php
+       }
+  }
+   else if ($roomcounter%2!='0')
+  {
+    // if ($roomvalue->room_no=='423')
+//{
+
+  //echo "room located";
+//}
+    if (isset($here) AND isset($sempostfix) AND isset($consumedsecis)){
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div title='<?php echo $here.' '.$sempostfix.' '.$consumedsecis;?>'><?php echo$roomvalue->room_no;?></div></td></tr>
+      <?php
+    }
+    else{
+      ?>
+<tr><td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div><?php echo$roomvalue->room_no;?></div></td>
+    <?php
+    }
+  }  
+  
+}
+ 
+}
+else
+{
+ if ($roomcounter%2=='0')
+  {
+    ?>
+    <tr><td><div class= 'Table'><div class='Row'><div class="redips-drag green redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+  }
+   else if ($roomcounter%2!='0')
+  {
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag green redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td></tr>
+      <?php
+  }
+
+}
+  $roomcounter++;
+}
+
+?>
+  
+
+  </table></td>
+
+<td valign="top">
+
+    <div class="Heading">
+        <div class="Cell">
+            <p>Time/Day</p>
+        </div>
+        <div class="Cell">
+            <p>  M o n d a y  </p>
+        </div>
+        <div class="Cell">
+            <p>  T u e s d a y  </p>
+        </div>
+        <div class="Cell">
+            <p>  W e d n e s d a y  </p>
+        </div>
+    <div class="Cell">
+            <p>  T h r u s d a y  </p>
+        </div>
+        <div class="Cell">
+            <p>  F  r  i  d  a  y  </p>
+        </div>
+        <div class="Cell">
+            <p>  S a t u r d a y  </p>
+        </div>
+    </div>
+
+  <script type="text/javascript">
+function doSomething(clicked_id) {
+  clicked_id++;
+  location.href = 'index.php?r=academics%2Ftimetable%2Fview&id=<?php echo $model->tt_id;?>&cell='+ clicked_id;
+
+}
+</script>
+
+
+<?php
+
+
+for ($z=0; $z < $totalcells; $z++) { 
+	$cid=$z*6;
+	$id0=$cid;
+	if($id0=='0'){$id0="00";}
+	if($id0=='6'){$id0="06";}
+	$id1=$cid+1;
+	if($id1=='1'){$id1="01";}
+	if($id1=='7'){$id1="07";}
+	$id2=$cid+2;
+	if($id2=='2'){$id2="02";}
+	if($id2=='8'){$id2="08";}
+	$id3=$cid+3;
+	if($id3=='3'){$id3="03";}
+	if($id3=='9'){$id3="09";}
+	$id4=$cid+4;
+	if($id4=='4'){$id4="04";}
+	$id5=$cid+5;
+	if($id5=='5'){$id5="05";}
+
+	if ($z=='0'){$cenvertedstartTime=$model->starttime;
+		$cenvertedendTime = date('h:i A',strtotime('+30 minutes',strtotime($model->starttime)));
+
+		
+	}
+	else{
+		$cenvertedstartTime=$cenvertedendTime;
+		$cenvertedendTime = date('h:i A',strtotime('+30 minutes',strtotime($cenvertedstartTime)));
+	}
+
+
+	
+?>
+	<div class="Row">
+        <div class="Cell">
+            <p><?php echo $cenvertedstartTime."-".$cenvertedendTime;?></p>
+        </div>
+<?php
+if ($cenvertedstartTime == $model->lunch_time_start or $cenvertedendTime == $model->lunch_time_end)
+{
+?>
+<div class="Cell">
+            <p>LUNCH</p>
+        </div>
+            <div class="Cell"">
+            <p>LUNCH</p>
+        </div>
+              <div class="Cell"">
+            <p>LUNCH</p>
+        </div>
+            <div class="Cell"">
+            <p>LUNCH</p>
+        </div>
+          <div class="Cell"">
+            <p>LUNCH</p>
+        </div>
+            <div class="Cell"">
+            <p>LUNCH</p>
+        </div>
+        
+    </div>
+<?php
+}
+else
+{
+
+$a=$id0+1;
+$b=$id1+1;
+$c=$id2+1;
+$d=$id3+1;
+$e=$id4+1;
+$f=$id5+1;
+
+$existingdataintimetable1 = Tablesheetmaster::find()->andWhere(['cell'=>$a,'course_tt'=>$model->tt_course_id, 'batch_tt'=>$model->tt_batch_id, 'semester_tt'=>$model->tt_semester, 'sectionhousetype_tt'=>$model->tt_section_house_type, 'sectionhousename_tt'=>$model->tt_section_house_id])->all();
+
+$existingdataintimetable2 = Tablesheetmaster::find()->andWhere(['cell'=>$b,'course_tt'=>$model->tt_course_id, 'batch_tt'=>$model->tt_batch_id, 'semester_tt'=>$model->tt_semester, 'sectionhousetype_tt'=>$model->tt_section_house_type, 'sectionhousename_tt'=>$model->tt_section_house_id])->all();
+
+$existingdataintimetable3 = Tablesheetmaster::find()->andWhere(['cell'=>$c,'course_tt'=>$model->tt_course_id, 'batch_tt'=>$model->tt_batch_id, 'semester_tt'=>$model->tt_semester, 'sectionhousetype_tt'=>$model->tt_section_house_type, 'sectionhousename_tt'=>$model->tt_section_house_id])->all();
+
+$existingdataintimetable4 = Tablesheetmaster::find()->andWhere(['cell'=>$d,'course_tt'=>$model->tt_course_id, 'batch_tt'=>$model->tt_batch_id, 'semester_tt'=>$model->tt_semester, 'sectionhousetype_tt'=>$model->tt_section_house_type, 'sectionhousename_tt'=>$model->tt_section_house_id])->all();
+
+$existingdataintimetable5 = Tablesheetmaster::find()->andWhere(['cell'=>$e,'course_tt'=>$model->tt_course_id, 'batch_tt'=>$model->tt_batch_id, 'semester_tt'=>$model->tt_semester, 'sectionhousetype_tt'=>$model->tt_section_house_type, 'sectionhousename_tt'=>$model->tt_section_house_id])->all();
+
+$existingdataintimetable6 = Tablesheetmaster::find()->andWhere(['cell'=>$f,'course_tt'=>$model->tt_course_id, 'batch_tt'=>$model->tt_batch_id, 'semester_tt'=>$model->tt_semester, 'sectionhousetype_tt'=>$model->tt_section_house_type, 'sectionhousename_tt'=>$model->tt_section_house_id])->all();
+	
+
+if ($id0+1==$currentcell)
+{
+?>
+<div class="Cell" id="<?php echo"$id0";?>" style="background-color: lightblue;" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable1)){
+foreach ($existingdataintimetable1 as $ke1 => $va1) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va1->faculty_namett])->one();
+    echo Subjects::findOne($va1->subject_tt)->subject_alias." ".$va1->student_group."(".$ename->emp_first_name.")".$va1->room_no;
+  } 
+}
+
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id0%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id0%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id0%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id0%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id0%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id0%6=='5'){echo "HOBBY";}
+
+}
+            ?>
+                         
+            </p>
+        </div>
+<?php
+}
+else
+{
+?>
+<div class="Cell" id="<?php echo"$id0";?>" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable1)){
+foreach ($existingdataintimetable1 as $ke1 => $va1) {
+		$ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va1->faculty_namett])->one();
+    echo Subjects::findOne($va1->subject_tt)->subject_alias." ".$va1->student_group."(".$ename->emp_first_name.")".$va1->room_no;
+	}	
+}
+   if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id0%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id0%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id0%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id0%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id0%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id0%6=='5'){echo "HOBBY";}
+
+}
+
+        ?>
+              
+            </p>
+        </div>
+<?php
+}
+
+if ($id1+1==$currentcell)
+{
+?>
+<div class="Cell" id="<?php echo"$id1";?>" style="background-color: lightblue;" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable2)){
+foreach ($existingdataintimetable2 as $ke2 => $va2) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va2->faculty_namett])->one();
+    echo Subjects::findOne($va2->subject_tt)->subject_alias." ".$va2->student_group."(".$ename->emp_first_name.")".$va2->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id1%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id1%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id1%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id1%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id1%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id1%6=='5'){echo "HOBBY";}
+
+}
+            ?>
+              
+            </p>
+        </div>
+<?php
+}
+else
+{
+?>
+<div class="Cell" id="<?php echo"$id1";?>" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable2)){
+foreach ($existingdataintimetable2 as $ke2 => $va2) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va2->faculty_namett])->one();
+    echo Subjects::findOne($va2->subject_tt)->subject_alias." ".$va2->student_group."(".$ename->emp_first_name.")".$va2->room_no;
+  } 
+}
+
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id1%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id1%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id1%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id1%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id1%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id1%6=='5'){echo "HOBBY";}
+
+}
+            ?></p>
+        </div>
+<?php
+}
+
+if ($id2+1==$currentcell)
+{
+?>
+<div class="Cell" id="<?php echo"$id2";?>" style="background-color: lightblue;" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable3)){
+foreach ($existingdataintimetable3 as $ke3 => $va3) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va3->faculty_namett])->one();
+    echo Subjects::findOne($va3->subject_tt)->subject_alias." ".$va3->student_group."(".$ename->emp_first_name.")".$va3->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id2%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id2%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id2%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id2%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id2%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id2%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+else
+{
+?>
+<div class="Cell" id="<?php echo"$id2";?>" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable3)){
+foreach ($existingdataintimetable3 as $ke3 => $va3) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va3->faculty_namett])->one();
+    echo Subjects::findOne($va3->subject_tt)->subject_alias." ".$va3->student_group."(".$ename->emp_first_name.")".$va3->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id2%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id2%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id2%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id2%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id2%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id2%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+if ($id3+1==$currentcell)
+{
+?>
+<div class="Cell" id="<?php echo"$id3";?>" style="background-color: lightblue;" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable4)){
+foreach ($existingdataintimetable4 as $ke4 => $va4) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va4->faculty_namett])->one();
+    echo Subjects::findOne($va4->subject_tt)->subject_alias." ".$va4->student_group."(".$ename->emp_first_name.")".$va4->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id3%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id3%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id3%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id3%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id3%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id3%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+else
+{
+?>
+<div class="Cell" id="<?php echo"$id3";?>" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable4)){
+foreach ($existingdataintimetable4 as $ke4 => $va4) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va4->faculty_namett])->one();
+    echo Subjects::findOne($va4->subject_tt)->subject_alias." ".$va4->student_group."(".$ename->emp_first_name.")".$va4->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id3%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id3%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id3%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id3%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id3%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id3%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+if ($id4+1==$currentcell)
+{
+?>
+<div class="Cell" id="<?php echo"$id4";?>" style="background-color: lightblue;" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable5)){
+foreach ($existingdataintimetable5 as $ke5 => $va5) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va5->faculty_namett])->one();
+    echo Subjects::findOne($va5->subject_tt)->subject_alias." ".$va5->student_group."(".$ename->emp_first_name.")".$va5->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id4%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id4%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id4%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id4%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id4%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id4%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+else
+{
+?>
+<div class="Cell" id="<?php echo"$id4";?>" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable5)){
+foreach ($existingdataintimetable5 as $ke5 => $va5) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va5->faculty_namett])->one();
+    echo Subjects::findOne($va5->subject_tt)->subject_alias." ".$va5->student_group."(".$ename->emp_first_name.")".$va5->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id4%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id4%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id4%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id4%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id4%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id4%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+if ($id5+1==$currentcell)
+{
+?>
+<div class="Cell" id="<?php echo"$id5";?>" style="background-color: lightblue;" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable6)){
+foreach ($existingdataintimetable6 as $ke6 => $va6) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va6->faculty_namett])->one();
+    echo Subjects::findOne($va6->subject_tt)->subject_alias." ".$va6->student_group."(".$ename->emp_first_name.")".$va6->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id5%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id5%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id5%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id5%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id5%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id5%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+else
+{
+?>
+<div class="Cell" id="<?php echo"$id5";?>" onclick="doSomething(this.id);this.style.background='#000000';">
+            <p><?php 
+if(isset($existingdataintimetable6)){
+foreach ($existingdataintimetable6 as $ke6 => $va6) {
+    $ename=EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$va6->faculty_namett])->one();
+    echo Subjects::findOne($va6->subject_tt)->subject_alias." ".$va6->student_group."(".$ename->emp_first_name.")".$va6->room_no;
+  } 
+}
+if ($cenvertedstartTime == $model->hobby_time_start or $cenvertedendTime == $model->hobby_time_end or (strtotime($cenvertedstartTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedstartTime)<strtotime($model->hobby_time_end)) or (strtotime($cenvertedendTime)>strtotime($model->hobby_time_start) AND strtotime($cenvertedendTime)<strtotime($model->hobby_time_end)))
+{
+  if ($model->hobby_day=='1' AND $id5%6=='0'){echo "HOBBY";}
+  if ($model->hobby_day=='2' AND $id5%6=='1'){echo "HOBBY";}
+  if ($model->hobby_day=='3' AND $id5%6=='2'){echo "HOBBY";}
+  if ($model->hobby_day=='4' AND $id5%6=='3'){echo "HOBBY";}
+  if ($model->hobby_day=='5' AND $id5%6=='4'){echo "HOBBY";}
+  if ($model->hobby_day=='6' AND $id5%6=='5'){echo "HOBBY";}
+
+}
+            ?></i></p>
+        </div>
+<?php
+}
+?>
+
+
+
+
+
+            
+        
+    </div>
+	<?php
+}
+ 
+}
+
+?>
+
+
+    
+
+    
+      
+      <script src="https://code.jquery.com/ui/1.11.4/jquery-ui.js"></script>
+
+<style type="text/css">
+#draggable {
+  width:100%;
+  height:auto;
+  background-color:#2E2E2E;
+  }
+ #success{
+  background-color:#dbe398;
+  font-weight: bold;
+  color: blue;
+  }
+</style>
+<!--
+    <script>
+        $(function() {
+            $( "#draggable" ).draggable();
+        });
+      </script>
+    -->
+<!--
+<div id="draggable">
+-->
+<br>
+<div id="success"></div>
+<!--
+<div onmouseover="$( '#draggable' ).draggable('enable');">
+<br><br></div>
+     -->
+<?php
+
+
+
+
+
+
+$letter = 'a';
+
+
+foreach ($queryfetchsubjectsandgroups as $k1 => $v1) {
+  
+
+  $subjectalias = Subjects::find()->andWhere(['subject_id'=>$v1->shst_subject_id])->one();
+
+  $queryfetchsubjectandfaculty = SectionHouseSubjectTeacher::find()->andWhere(['shst_course_id'=>$model->tt_course_id, 'shst_batch_id'=>$model->tt_batch_id, 'shst_semester'=>$model->tt_semester, 'shst_section_house_type'=>$model->tt_section_house_type, 'shst_section_house_id'=>$model->tt_section_house_id,'shst_subject_id'=>$v1->shst_subject_id,'student_group'=>$v1->student_group])->all();
+
+$teachersare="";
+$teacherids="";
+$tcounter="0";
+$theids="";
+$stop="0";
+
+  foreach ($queryfetchsubjectandfaculty as $k2 => $v2) {
+   
+    # code...
+ 
+ $teachername = EmpInfo::find()->joinWith('empMastersagain')->andWhere(['emp_master.emp_master_user_id'=>$v2->shst_teacher_id])->one(); 
+if (isset($teachername))
+{
+	$tcounter++;
+	if ($tcounter=='1'){
+		$teacherids.=$v2->shst_teacher_id.".".$v2->teacher_type;
+    $theids.=$v2->shst_id;
+	}
+	else if ($tcounter>'1'){
+		$teacherids.=",".$v2->shst_teacher_id.".".$v2->teacher_type;
+    $theids.=",".$v2->shst_id;
+	}
+
+############CHECK FACULTY LOAD STATUS#####
+//$whatdurationofclassisthere=
+$hehehe="0";
+if ($v2->duration!='')
+{
+$hehehe=$v2->duration/0.5;  
+}
+else
+{
+  $hehehe=1;  
+}
+
+############ BELOW PENDING
+$suru=$starttimetocheck;
+$suruend=$endtimetocheck;
+$loadare="";
+for ($ik=1; $ik <=$hehehe ; $ik++) {
+    $myloadatthistime = Tablesheetmaster::find()->andWhere(['faculty_namett'=>$v2->shst_teacher_id,'tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suru,'timeto'=>$suruend])->all();
+
+    $isluchtime = Timetablemaster::find()->andWhere(['tt_id'=>$model->tt_id,'lunch_time_start'=>$suru])->all();
+
+if (isset($myloadatthistime) AND count($myloadatthistime)>0){
+foreach ($myloadatthistime as $keyi => $valu) {
+  $sest="";
+  if ($valu->semester_tt=='1'){$sest="1st";}
+  if ($valu->semester_tt=='2'){$sest="2nd";}
+  if ($valu->semester_tt=='3'){$sest="3rd";}
+  if ($valu->semester_tt=='4' or $valu->semester_tt=='5' or $valu->semester_tt=='6' or $valu->semester_tt=='7' or $valu->semester_tt=='8'){$sest=$valu->semester_tt."th";}
+if ($valu->sectionhousetype_tt=='S'){$shname=SectionDefined::findOne($valu->sectionhousename_tt)->section_name;}
+if ($valu->sectionhousetype_tt=='H'){$shname=HouseDefined::findOne($valu->sectionhousename_tt)->section_name;}
+
+ 
+ if ($v1->shst_subject_id == $valu->subject_tt)
+ {
+
+
+  $iscombineddoneorexist = Tablesheetmaster::find()->andWhere(['course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$valu->subject_tt,'student_group'=>$v1->student_group,'faculty_namett'=>$v2->shst_teacher_id,'faculty_typett'=>$v2->teacher_type,'tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suru,'timeto'=>$suruend,])->all();
+if (isset($iscombineddoneorexist))
+{
+//echo count($iscombineddoneorexist).'<br>';
+if (count($iscombineddoneorexist)>0)
+{
+  $loadare.="<br><font size='1' color='#FE642E'>".$suru.":".Subjects::findOne($valu->subject_tt)->subject_alias."(".$sest." sem ".$shname.")</font>";
+  
+}
+else
+{
+$loadare.="<br><font size='1' color='#FE642E'>".$suru.":".Subjects::findOne($valu->subject_tt)->subject_alias."(".$sest." sem ".$shname."<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='combinewithcell' value='".$currentcell."'>
+<input type='hidden' name='tablesheetidtocombine' value='".$valu->id."'>
+<input type='hidden' name='subjectidtocombine' value='".$valu->subject_tt."'>
+<input type='hidden' name='facultytocombine' value='".$v2->shst_teacher_id."'>
+<input type='hidden' name='studentgrouptocombine' value='".$v1->student_group."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken().">
+<input type='submit' value='(Set as Combine Class)'>
+</form></font>";
+}  
+}
+
+ }
+ else
+ {
+  $loadare.="<br><font size='1' color='#FE642E'>".$suru.":".Subjects::findOne($valu->subject_tt)->subject_alias."(".$sest." sem ".$shname.")</font>";
+ }
+}
+  
+
+}
+if (isset($isluchtime) AND count($isluchtime)>0){
+  $loadare.="<br><font size='1' color='#FE642E'>".$suru.":(LUNCH TIME)</font>"; # code...
+}
+ $suru=date('h:i A',strtotime('+30 minutes',strtotime($suru)));
+ $suruend=date('h:i A',strtotime('+30 minutes',strtotime($suruend)));
+    
+}
+
+
+
+
+
+
+########### ABOVE PENDING
+
+
+if ($loadare=='')
+{
+  $consecutiveloadare="";
+$myloadatthistimeminus30minutes = Tablesheetmaster::find()->andWhere(['faculty_namett'=>$v2->shst_teacher_id,'tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timeto'=>$starttimetocheck])->all();
+if (isset($myloadatthistimeminus30minutes) AND count($myloadatthistimeminus30minutes)>0){
+foreach ($myloadatthistimeminus30minutes as $keyj => $valuj) {
+  $sest="";
+  if ($valuj->semester_tt=='1'){$sest="1st";}
+  if ($valuj->semester_tt=='2'){$sest="2nd";}
+  if ($valuj->semester_tt=='3'){$sest="3rd";}
+  if ($valuj->semester_tt=='4' or $valuj->semester_tt=='5' or $valuj->semester_tt=='6' or $valuj->semester_tt=='7' or $valuj->semester_tt=='8'){$sest=$valuj->semester_tt."th";}
+if ($valuj->sectionhousetype_tt=='S'){$shname=SectionDefined::findOne($valuj->sectionhousename_tt)->section_name;}
+if ($valuj->sectionhousetype_tt=='H'){$shname=HouseDefined::findOne($valuj->sectionhousename_tt)->section_name;}
+
+ $consecutiveloadare.="<br><font size='1' color='#923BCA'>".date('h:i A',strtotime('-30 minutes',strtotime($starttimetocheck))).":".Subjects::findOne($valuj->subject_tt)->subject_alias."(".$sest." sem ".$shname.")</font>"; # code...
+}
+  
+
+}
+$myloadatthistimeplus30minutes = Tablesheetmaster::find()->andWhere(['faculty_namett'=>$v2->shst_teacher_id,'tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suru])->all();
+if (isset($myloadatthistimeplus30minutes) AND count($myloadatthistimeplus30minutes)>0){
+foreach ($myloadatthistimeplus30minutes as $keyk => $valuk) {
+  $sest="";
+  if ($valuk->semester_tt=='1'){$sest="1st";}
+  if ($valuk->semester_tt=='2'){$sest="2nd";}
+  if ($valuk->semester_tt=='3'){$sest="3rd";}
+  if ($valuk->semester_tt=='4' or $valuk->semester_tt=='5' or $valuk->semester_tt=='6' or $valuk->semester_tt=='7' or $valuk->semester_tt=='8'){$sest=$valuk->semester_tt."th";}
+if ($valuk->sectionhousetype_tt=='S'){$shname=SectionDefined::findOne($valuk->sectionhousename_tt)->section_name;}
+if ($valuk->sectionhousetype_tt=='H'){$shname=HouseDefined::findOne($valuk->sectionhousename_tt)->section_name;}
+
+ $consecutiveloadare.="<br><font size='1' color='#923BCA'>".$suru.":".Subjects::findOne($valuk->subject_tt)->subject_alias."(".$sest." sem ".$shname.")</font>"; # code...
+}
+  
+
+}
+  ###################################
+if($consecutiveloadare<>''){
+  $teachersare.= "<a href='http://mytimetable.gift.edu.in/mytimetable.php?id=".$v2->shst_teacher_id."' target='_blank'><font color='#923BCA'>".$teachername->emp_first_name." ".$teachername->emp_middle_name." ".$teachername->emp_last_name."</a>".$consecutiveloadare."</font><br>";
+}
+  else
+  {
+  $teachersare.= "<a href='http://mytimetable.gift.edu.in/mytimetable.php?id=".$v2->shst_teacher_id."' target='_blank'><font color='#0B9907'>".$teachername->emp_first_name." ".$teachername->emp_middle_name." ".$teachername->emp_last_name."</a>".$consecutiveloadare."</font><br>";
+  }
+  ###################################
+}
+else if($loadare<>'')
+{
+  $teachersare.= "<a href='http://mytimetable.gift.edu.in/mytimetable.php?id=".$v2->shst_teacher_id."' target='_blank'><font color='red'><strike>".$teachername->emp_first_name." ".$teachername->emp_middle_name." ".$teachername->emp_last_name."</strike></font></a>".$loadare."<br>";
+  $stop++;
+}
+
+}
+   
+
+}
+
+?>
+<style>
+
+.styled-select {
+   background: url(http://i62.tinypic.com/15xvbd5.png) no-repeat 96% 0;
+   height: 29px;
+   overflow: hidden;
+   width: 90px;
+}
+
+.styled-select select {
+   background: transparent;
+   border: none;
+   font-size: 14px;
+   height: 29px;
+   padding: 5px; /* If you add too much padding here, the options won't show in IE */
+   width: 268px;
+}
+
+.styled-select.slate {
+   background: url(http://i62.tinypic.com/2e3ybe1.jpg) no-repeat right center;
+   height: 34px;
+   width: 240px;
+}
+
+.styled-select.slate select {
+   border: 1px solid #ccc;
+   font-size: 16px;
+   height: 34px;
+   width: 268px;
+}
+
+/* -------------------- Rounded Corners */
+.rounded {
+   -webkit-border-radius: 20px;
+   -moz-border-radius: 20px;
+   border-radius: 20px;
+}
+
+.semi-square {
+   -webkit-border-radius: 5px;
+   -moz-border-radius: 5px;
+   border-radius: 5px;
+}
+
+/* -------------------- Colors: Background */
+.slate   { background-color: #ddd; }
+
+.yellow  { background-color: #eec111; }
+
+.yellow select  { color: #000; }
+
+
+
+
+
+/* -------------------- Select Box Styles: stackoverflow.com Method */
+/* -------------------- Source: http://stackoverflow.com/a/5809186 */
+select#soflow, select#soflow-color {
+   -webkit-appearance: button;
+   -webkit-border-radius: 2px;
+   -webkit-box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
+   -webkit-padding-end: 20px;
+   -webkit-padding-start: 2px;
+   -webkit-user-select: none;
+   background-image: url(http://i62.tinypic.com/15xvbd5.png), -webkit-linear-gradient(#FAFAFA, #F4F4F4 40%, #E5E5E5);
+   background-position: 97% center;
+   background-repeat: no-repeat;
+   border: 1px solid #AAA;
+   color: #555;
+   font-size: inherit;
+   margin: 20px;
+   overflow: hidden;
+   padding: 5px 10px;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   width: 300px;
+}
+
+select#soflow-color {
+   color: #fff;
+   background-image: url(http://i62.tinypic.com/15xvbd5.png), -webkit-linear-gradient(#779126, #779126 40%, #779126);
+   background-color: #779126;
+   -webkit-border-radius: 20px;
+   -moz-border-radius: 20px;
+   border-radius: 20px;
+   padding-left: 15px;
+}
+</style>
+
+<?php
+/*
+echo 
+                " <div class= 'Table'>".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist' id='".$letter."'><b>".$currentcell."<".$starttimetocheck."-".$endtimetocheck.">##".$subjectalias->subject_alias."(".$v1->student_group.")</b>[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>SEt TIME</div></div></div>";
+          */
+if ($v1->duration=='' or $loadare<>'' or $stop>0)
+{
+  if ($v1->duration=='1')
+{
+
+$howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+  
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken()."><div class='styled-select yellow rounded'>
+<select name='periodtime' onchange='this.form.submit()'><option value=''>-:-</option><option value='1' selected>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+
+else if ($v1->duration=='1.5')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+               " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+  
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken()."><div class='styled-select yellow rounded'>
+<select name='periodtime' onchange='this.form.submit()'><option value=''>-:-</option><option value='1'>1 Hour</option><option value='1.5' selected>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+
+else if ($v1->duration=='2')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+  
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken()."><div class='styled-select yellow rounded'>
+<select name='periodtime' onchange='this.form.submit()'><option value=''>-:-</option><option value='1'>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2' selected>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+
+else if ($v1->duration=='2.5')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+  
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken()."><div class='styled-select yellow rounded'>
+<select name='periodtime' onchange='this.form.submit()'><option value=''>-:-</option><option value='1'>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5' selected>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+
+else if ($v1->duration=='3')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+  
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken()."><div class='styled-select yellow rounded'>
+<select name='periodtime' onchange='this.form.submit()'><option value=''>-:-</option><option value='1'>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3' selected>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+
+    else{
+      $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+  
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken()."><div class='styled-select yellow rounded'>
+<select name='periodtime' onchange='this.form.submit()'><option value='' selected>-:-</option><option value='1'>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+
+  }
+
+
+}
+
+
+else 
+
+{
+ if ($v1->duration=='1')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist' id='".$letter."'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>^".$v1->duration."^".$model->tt_id."[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken().">
+<div class='styled-select yellow rounded'><select name='periodtime' onchange='this.form.submit()'><option value='1' selected>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+
+else if ($v1->duration=='1.5')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist' id='".$letter."'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>^".$v1->duration."^".$model->tt_id."[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken().">
+<div class='styled-select yellow rounded'><select name='periodtime' onchange='this.form.submit()'><option value='1'>1 Hour</option><option value='1.5' selected>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+else if ($v1->duration=='2')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist' id='".$letter."'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>^".$v1->duration."^".$model->tt_id."[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken().">
+<div class='styled-select yellow rounded'><select name='periodtime' onchange='this.form.submit()'><option value='1'>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2' selected>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+else if ($v1->duration=='2.5')
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist' id='".$letter."'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>^".$v1->duration."^".$model->tt_id."[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken().">
+<div class='styled-select yellow rounded'><select name='periodtime' onchange='this.form.submit()'><option value='1'>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5' selected>2:30 Hour</option><option value='3'>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+}
+else
+{
+  $howmanyhoursalreadyalloted=Tablesheetmaster::find()->andWhere(['student_group'=>$v1->student_group,'course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'subject_tt'=>$v1->shst_subject_id])->count();
+$howmanyhoursalreadyalloted=$howmanyhoursalreadyalloted/2;
+ echo 
+                " <div class= 'Table' title=".$howmanyhoursalreadyalloted.">".
+                "<div class='Row'><div class=\"black redips-clone climit1_2\">".
+                  "<div class='sublist' id='".$letter."'><b>".$subjectalias->subject_alias."(.".$v1->student_group.".)</b>^".$v1->duration."^".$model->tt_id."[".$model->tt_course_id."/".$model->tt_batch_id."/".$model->tt_semester."/".$model->tt_section_house_type."/".$model->tt_section_house_id."/".$v1->shst_subject_id."*".Yii::$app->getid->getId()."`".$teacherids."]</div><div class='sublist'>".$teachersare."</div>
+<form action='/index.php?r=academics%2Ftimetable%2Fview&id=".$model->tt_id."' method='post'>
+<input type='hidden' name='shstidstoupdate' value='".$theids."'>
+<input type='hidden' name='_csrf' value=".Yii::$app->request->getCsrfToken().">
+<div class='styled-select yellow rounded'><select name='periodtime' onchange='this.form.submit()'><option value='1'>1 Hour</option><option value='1.5'>1:30 Hour</option><option value='2'>2 Hour</option><option value='2.5'>2:30 Hour</option><option value='3' selected>3 Hour</option></select></div>
+
+</form>
+                  </div></div></div>"; 
+} 
+}
+
+  
+
+$letter++;
+
+}
+?>
+
+
+
+   <div onmouseover="$( '#draggable' ).draggable('enable');">
+</div>
+<!--
+</div>
+-->
+<script type='text/javascript'>//<![CDATA[
+
+var selected = null, // Object of the element to be moved
+    x_pos = 0, y_pos = 0, // Stores x & y coordinates of the mouse pointer
+    x_elem = 0, y_elem = 0; // Stores top, left values (edge) of the element
+
+// Will be called when user starts dragging an element
+function _drag_init(elem) {
+    // Store the object of the element which needs to be moved
+    selected = elem;
+    x_elem = x_pos - selected.offsetLeft;
+    y_elem = y_pos - selected.offsetTop;
+}
+
+// Will be called when user dragging an element
+function _move_elem(e) {
+    x_pos = document.all ? window.event.clientX : e.pageX;
+    y_pos = document.all ? window.event.clientY : e.pageY;
+    if (selected !== null) {
+        selected.style.left = (x_pos - x_elem) + 'px';
+        selected.style.top = (y_pos - y_elem) + 'px';
+    }
+}
+
+// Destroy the object when we are done
+function _destroy() {
+    selected = null;
+}
+
+// Bind the functions...
+document.getElementById('draggable-element').onmousedown = function () {
+    _drag_init(this);
+    return false;
+};
+
+document.onmousemove = _move_elem;
+document.onmouseup = _destroy;
+//]]> 
+
+</script>
+
+</td><td valign="top">
+<table><tr></tr>
+<?php
+$roomcounter="0";
+#
+
+#
+foreach ($theoryroomsfetch as $roomkey => $roomvalue) {
+  $roomloadedatthistime = Tablesheetmaster::find()->andWhere(['tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suruz,'timeto'=>$suruendz,'room_no'=>$roomvalue->room_no])->all();
+
+if (isset($roomloadedatthistime) AND count($roomloadedatthistime)>0)
+{
+  $isrromassociatedwithcurrenttimetable = Tablesheetmaster::find()->andWhere(['course_tt'=>$model->tt_course_id,'batch_tt'=>$model->tt_batch_id,'semester_tt'=>$model->tt_semester,'sectionhousetype_tt'=>$model->tt_section_house_type,'sectionhousename_tt'=>$model->tt_section_house_id,'tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suruz,'timeto'=>$suruendz,'room_no'=>$roomvalue->room_no])->all();
+
+if (isset($isrromassociatedwithcurrenttimetable) and count($isrromassociatedwithcurrenttimetable)>0)
+{
+
+  if ($roomcounter=='0')
+  {
+    ?>
+    <tr><td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+  }
+   else if ($roomcounter=='1')
+  {
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+  }
+  else if ($roomcounter=='2')
+  {
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td></tr>
+      <?php
+  }
+}
+else
+{
+
+$displayonlyone = Tablesheetmaster::find()->andWhere(['tt_day'=>$tt_day,'oddeven'=>$semestercheck,'timefrom'=>$suruz,'timeto'=>$suruendz,'room_no'=>$roomvalue->room_no])->one();
+
+    $here=Courses::findOne($displayonlyone->course_tt)->course_name;
+
+if ($displayonlyone->semester_tt=='1'){$sempostfix=$displayonlyone->semester_tt."ST";}
+else if ($displayonlyone->semester_tt=='2'){$sempostfix=$displayonlyone->semester_tt."ND";}
+else if ($displayonlyone->semester_tt=='3'){$sempostfix=$displayonlyone->semester_tt."RD";}
+else{$sempostfix=$displayonlyone->semester_tt."TH";}
+
+
+if ($displayonlyone->sectionhousetype_tt=='H')
+{
+$consumedsecis=HouseDefined::findOne($displayonlyone->sectionhousename_tt)->section_name;
+}
+else if ($displayonlyone->sectionhousetype_tt=='S')
+{
+$consumedsecis=SectionDefined::findOne($displayonlyone->sectionhousename_tt)->section_name;
+}
+
+
+
+ if ($roomcounter=='0')
+  {
+
+    
+if (isset($here) AND isset($sempostfix) AND isset($consumedsecis)){
+    ?>
+    <tr><td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div title='<?php echo $here.' '.$sempostfix.' '.$consumedsecis;?>'><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+    }
+else
+{
+ ?>
+    <tr><td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+
+}
+  }
+   else if ($roomcounter=='1')
+  {
+    if (isset($here) AND isset($sempostfix) AND isset($consumedsecis)){
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div title='<?php echo $here.' '.$sempostfix.' '.$consumedsecis;?>'><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+    }
+    else
+    {
+ ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+
+    }
+  }
+  else if ($roomcounter=='2')
+  {
+     if (isset($here) AND isset($sempostfix) AND isset($consumedsecis)){
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div title='<?php echo $here.' '.$sempostfix.' '.$consumedsecis;?>'><?php echo$roomvalue->room_no;?></div></td></tr>
+      <?php
+    }
+
+    else
+    {
+?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag red redips-clone climit1_2"><div><?php echo$roomvalue->room_no;?></div></td></tr>
+      <?php
+
+    }
+  } 
+}
+}
+else
+{
+  if ($roomcounter=='0')
+  {
+    ?>
+    <tr><td><div class= 'Table'><div class='Row'><div class="redips-drag green redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+  }
+   else if ($roomcounter=='1')
+  {
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag green redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td>
+      <?php
+  }
+  else if ($roomcounter=='2')
+  {
+    ?>
+   <td><div class= 'Table'><div class='Row'><div class="redips-drag green redips-clone climit1_2"><div id='<?php echo$roomvalue->room_no;?>' onclick="doSomeOtherthing(this.id);this.style.background='#000000';"><?php echo$roomvalue->room_no;?></div></td></tr>
+      <?php
+  }
+}
+  $roomcounter++;
+  if($roomcounter=='3'){$roomcounter="0";}
+}
+?>
+  </table></td></tr></table>
+  </div>
+
+<script type="text/javascript">
+function doSomeOtherthing(onclicked_id) {
+  //offclicked_id = '67';
+  //location.href = 'table.php?id=' + onclicked_id +'&war=' + offclicked_id +'';
+  location.href = 'index.php?r=academics%2Ftimetable%2Fview&id=<?php echo $model->tt_id;?>&cell=<?php echo $currentcell;?>&room='+ onclicked_id;
+}
+
+</script>
+
+</body>
+</html>
+<?php
+}
+    ###########
+  }
+  else 
+  {
+echo "<font color=\"red\">Oops! No subject and Teacher allotment data found.</font>";
+  }
+}
+else
+{
+echo "<font color=\"red\">Oops! No subject and Teacher allotment data found.</font>";
+}
+
+}
+  else
+    {echo "<font color=\"red\">Warning! You are unauthorized to view this.</font>";}
+  ?>
+
+</div>
+</div>
+</div>
