@@ -1,0 +1,752 @@
+<?php
+/**
+ * Student dependent controller use as a ajax request for student modules
+ *
+ * @package EduSec.modules.student.controllers
+ */
+
+namespace app\modules\academics\controllers;
+
+use yii\web\Controller;
+use Yii;
+
+class DependentController extends Controller
+{
+
+	// get academics batch based on course selection -------------------
+
+	public function actionAcadbatch($id){
+
+		$rows = \app\modules\course\models\Batches::find()->where(['batch_course_id' => $id, 'is_status' => 0])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', ' --- Select Batch --- ')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$row->batch_id'>$row->batch_name</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+
+    	public function actionAcadsem($id){
+
+		$rows = \app\modules\academics\models\SemesterDefined::find()->where(['sem_batch_master_id' => $id])->andWhere(['is_status' => 0])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', ' --- Semester --- ')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$row->id'>$row->id,$row->semester</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+
+	// get academics section based on batch selection -------------------
+
+	public function actionAcadsection($id){
+
+		$rows = \app\modules\course\models\Section::find()->where(['section_batch_id' => $id, 'is_status' => 0])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', '--- Select Section ---')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$row->section_id'>$row->section_name</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+// get academics batch/semseter/section/house based on batch selection -------------------
+    	public function actionAcadbatchsemhouse($id){
+
+		$rows = \app\modules\academics\models\SemesterDefined::find()->where(['sem_course_master_id' => $id])->andWhere(['is_status' => 0])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', ' --- Select (Batch/Semester) --- ')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		    	$batch_row_id=$row->sem_batch_master_id;
+		    	$sem_string=$row->semester;
+		    	if($sem_string=='1')
+		    	{
+		    		$sem_string_echo="[1st Sem]";
+		    	}
+		    	if($sem_string=='2')
+		    	{
+		    		$sem_string_echo="[2nd Sem]";
+		    	}
+		    	if($sem_string=='3')
+		    	{
+		    		$sem_string_echo="[3rd Sem]";
+		    	}
+		    	if($sem_string=='4')
+		    	{
+		    		$sem_string_echo="[4th Sem]";
+		    	}
+		    	if($sem_string=='5')
+		    	{
+		    		$sem_string_echo="[5th Sem]";
+		    	}
+		    	if($sem_string=='6')
+		    	{
+		    		$sem_string_echo="[6th Sem]";
+		    	}
+		    	if($sem_string=='7')
+		    	{
+		    		$sem_string_echo="[7th Sem]";
+		    	}
+		    	if($sem_string=='8')
+		    	{
+		    		$sem_string_echo="[8th Sem]";
+		    	}
+		$rows1 = \app\modules\course\models\Batches::find()->where(['batch_id' => $batch_row_id])->andWhere(['is_status' => 0])->all();
+		if (count($rows1)>0){
+		foreach($rows1 as $row1){
+			$batch_name=$row1->batch_name;
+
+		}
+		}
+		        echo "<option value='$row->sem_section_house_type,$row->id,$row->sem_batch_master_id,$row->semester'>$batch_name $sem_string_echo</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+
+
+    	// get section/house based on batch and semester selection -------------------
+
+	public function actionAcadsectionhouse($id){
+		
+		$con=explode(',',$id);
+		//$semester_id=$content[2];
+		//$master_type=$content[3];
+		if ($con[0]=='S')
+		{
+		$rows = \app\modules\course\models\Section::find()->where(['section_batch_id' => $con[2], 'is_status' => 0])->all();
+		echo "<option value=''>".Yii::t('academics', '--- Select Section ---')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$id,$row->section_id'>$row->section_name</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+		}
+
+		if ($con[0]=='H')
+		{
+		$rows = \app\modules\academics\models\HouseDefined::find()->andWhere(['<>', 'house_defined.id', 1])->all();
+		echo "<option value=''>".Yii::t('academics', '--- Select House ---')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$id,$row->id'>$row->house_name</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+		}
+		
+	 
+ 
+    	}
+
+//GET RELATED SUBJECTS
+
+    	public function actionAcadsectionhousebatchsubjects($id){
+		
+		$con=explode(',',$id);
+		//$semester_id=$content[2];
+		//$master_type=$content[3];
+		
+		$rows = \app\modules\academics\models\SectionHouseSubjectTeacher::find()->where(['shst_section_house_id' => $con[4],'shst_batch_id'=>$con[2],'shst_semester'=>$con[3],'shst_section_house_type'=>$con[0], 'is_status' => 0])->all();
+
+
+
+		echo "<option value=''>".Yii::t('academics', '--- Select Subject ---')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		    	$rowsc = \app\modules\course\models\Subjects::find()->where(['subject_id' => $row->shst_subject_id,'is_status' => 0])->all();
+if(count($rowsc)>0){
+foreach($rowsc as $rowcd){
+	echo "<option value='$rowcd->subject_id'>$rowcd->subject_name</option>";
+}
+
+}
+
+		        
+		    }
+		}
+		else{
+		    echo "";
+		}
+		
+
+		
+ 
+    	}
+
+    	// get academics section based on batch selection -------------------
+
+	public function actionAcadcoursesemester($id){
+
+		$rows = \app\modules\academics\models\CourseSemester::find()->where(['course_id' => $id])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', '--- Semester ---')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$row->sem_int'>$row->sem_name</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+
+
+public function actionAcadsubjecttype($id){
+$rows = \app\modules\course\models\Subjects::find()->where(['subject_id' => $id, 'is_status' => 0])->all();
+if(count($rows)>0){
+		    foreach($rows as $row){
+		    	if($row->subject_type=='T'){echo "<option value='ALL'>ALL</option>";}
+		    	else if($row->subject_type=='V'){echo "<option value='SPL'>Value Added</option>";}
+		    	else if($row->subject_type=='H'){echo "<option value='HON'>Honors</option>";}
+		    	else if($row->subject_type=='L'){echo "<option value=''>-- Select --</option>";
+		    echo "<option value='GR1'>Group-1</option>";
+		echo "<option value='GR2'>Group-2</option>";
+	echo "<option value='ALL'>ALL</option>";}
+		        
+		    }
+		}
+		else{
+		    echo "";
+		}
+
+}
+
+
+
+
+    public function actionAcadsubjectteacher($id){
+
+		$rows = \app\modules\academics\models\Subjectteacher::find()->where(['subjectteacher_subject_id' => $id, 'is_status' => 0])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', '--- Select Teacher ---')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+
+		    	$xrows = \app\modules\employee\models\EmpMaster::find()->where(['emp_master_user_id' => $row->subjectteacher_employee_id, 'is_status' => 0])->all();
+		    	foreach($xrows as $xxrow){
+
+		    		$yrows = \app\modules\employee\models\EmpInfo::find()->where(['emp_info_id' => $xxrow->emp_master_emp_info_id])->all();
+				foreach($yrows as $yyrow){
+		    		echo "<option value='$row->subjectteacher_employee_id'>$yyrow->emp_first_name $yyrow->emp_middle_name $yyrow->emp_last_name</option>";
+		    	}
+		    	}
+
+		        
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+
+
+    	public function actionAcadsubjectco($id){
+
+		$rows = \app\modules\academics\models\Courseoutcome::find()->where(['co_subject_id' => $id])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', '---')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$row->cotype'>$row->cotype</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+
+
+    	public function actionAcadsubjectbooks($id){
+
+		$rows = \app\modules\academics\models\FacultyBooks::find()->where(['subject_id' => $id, 'is_status' => 0])->all();
+	 
+		echo "<option value=''>".Yii::t('academics', '-- Select Book --')."</option>";
+	 
+		if(count($rows)>0){
+		    foreach($rows as $row){
+		        echo "<option value='$row->book_id'>$row->book_name</option>";
+		    }
+		}
+		else{
+		    echo "";
+		}
+ 
+    	}
+
+
+public function actionLessonplanfecth($id){
+		
+		$con=explode('-',$id);
+
+
+		//$semester_id=$content[2];
+		//$master_type=$content[3];
+		if ($con[0]!='' AND  $con[7]!='')
+		{
+		$rows = \app\modules\academics\models\Subjectteacher::find()->where(['subjectteacher_subject_id' => $con[7], 'subjectteacher_employee_id' => $con[0], 'is_status' => 0])->all();
+
+		if(count($rows)>0){
+
+		foreach($rows as $row_new){
+		if($row_new->lessonplan_exempted=='1'){echo "<option value='0'>Lessonplan and Topic selection was Exempted for this subject. You can enter attendance.</option>";
+		     $hyp="0";}
+		else if($row_new->lessonplan_exempted=='0'){echo "<option value=''>".Yii::t('academics', '--- Select Topic ---')."</option>";
+		     $hyp="1";}
+		   }
+
+			
+if ($hyp=="1"){
+		    foreach($rows as $row){
+		$rowsx = \app\modules\academics\models\Lessonplan::find()->where(['title' =>$row->subjectteacher_id])->all();
+		   }
+		   if(count($rowsx)>0){
+		    foreach($rowsx as $xrow){
+		    	$rowsxyz = \app\modules\academics\models\Lessonplans::find()->where(['lessonplan_id' =>$xrow->id,'lplan_status'=>0])->all();
+		    	$var= count($rowsxyz);
+		    	if($var>0)
+		    	{
+		    		foreach($rowsxyz as $myrow){
+		    			$yes="0";
+		    			$whethertaughtthetopic = \app\modules\academics\models\StudentAttendance::find()->where(['student_attendance_lessonplan_id' =>$myrow->id, 'shst_master_id'=>$con[1], 'shst_teacher_user_id'=>\Yii::$app->user->identity->id])->all();
+		    			$yes=count($whethertaughtthetopic);
+		    			if ($yes=='0'){echo "<option value='$myrow->id'>$myrow->item_name</option>";}
+		    			if ($yes>'0'){echo "<option value='' style='color: #cccccc'>$myrow->item_name</option>";}
+		    	
+		    		}
+		    	}
+		    
+
+		    }
+		}
+	}
+//////////////////////////////
+		}
+		else{
+		    echo "";
+		}
+		}
+
+		 
+    	}
+
+//student fetch
+public function actionStudentfecth($id){
+		
+		$con=explode('-',$id);
+		$c="0";
+
+		
+if($con[7]!='')
+{
+
+
+$subjectrows = \app\modules\course\models\Subjects::find()->where(['subject_id' => $con[7], 'is_status' => 0])->all();
+if (count($subjectrows)>0)
+{
+foreach($subjectrows as $rowsubject){
+
+if($rowsubject->subject_type=='T'){
+
+if ($con[5]=='S'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'stu_master_section_id'=>$con[6], 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+	$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th><i class=\"fa fa-check-square-o\" aria-hidden=\"true\"></i>&nbsp;Present &nbsp;<i class=\"fa fa-square-o\" aria-hidden=\"true\"></i>&nbsp;Absent</i></th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+
+
+}
+}	
+}
+}
+}
+if ($con[5]=='H'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'student_master_house_id'=>$con[6], 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+
+}
+//lab
+
+if($rowsubject->subject_type=='L'){
+
+if ($con[5]=='S' AND $con[8]=='GR1'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'stu_master_section_id'=>$con[6], 'grop'=>1, 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+if ($con[5]=='S' AND $con[8]=='GR2'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'stu_master_section_id'=>$con[6], 'grop'=>2, 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+if ($con[5]=='S' AND $con[8]=='ALL'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'stu_master_section_id'=>$con[6], 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+if ($con[5]=='H' AND $con[8]=='GR1'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'student_master_house_id'=>$con[6], 'grop'=>'1', 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+if ($con[5]=='H' AND $con[8]=='GR2'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'student_master_house_id'=>$con[6], 'grop'=>'2', 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+if ($con[5]=='H' AND $con[8]=='ALL'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'student_master_house_id'=>$con[6], 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+}
+//HONORS
+if($rowsubject->subject_type=='H'){
+
+if ($con[5]=='S'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'stu_master_section_id'=>$con[6], 'honors'=>'Y', 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+if ($con[5]=='H'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'student_master_house_id'=>$con[6], 'honors'=>'Y', 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+
+}
+
+//VC
+if($rowsubject->subject_type=='V'){
+
+if ($con[5]=='S'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'stu_master_section_id'=>$con[6], 'vcourse1'=>$con[7], 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+if ($con[5]=='H'){
+$studentrows = \app\modules\student\models\StuMaster::find()->where(['stu_master_course_id' => $con[2], 'stu_master_batch_id' => $con[3], 'student_master_house_id'=>$con[6], 'vcourse1'=>$con[7], 'is_status' => 0])->andWhere(['<>','att_serial', '0'])->orderBy(['att_serial' => SORT_ASC])->all();
+if(count($studentrows)>0){
+
+foreach ($studentrows as $thesearethestudents) {
+
+	$studentinforows = \app\modules\student\models\StuInfo::find()->where(['stu_info_stu_master_id' => $thesearethestudents->stu_master_id])->all();
+if(count($studentinforows)>0)
+{
+foreach ($studentinforows as $keystudent) {
+$c++;
+	if ($c == '1'){
+echo"
+<tr><th style=\"width:50px\">Sl. No</th><th style=\"width:120px\">Registration Number</th><th style=\"width:400px\">Student Name</th><th>Attendance</th></tr>
+<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+if ($c > '1'){
+echo"<tr><td style=\"width:50px\">$thesearethestudents->att_serial</td><td style=\"width:120px\">$keystudent->stu_unique_id</td><td style=\"width:400px\">$keystudent->stu_first_name $keystudent->stu_middle_name $keystudent->stu_last_name</td><td><div class=\"col-sm-1\"><div class=\"form-group field-student_attendance_student_id\"><label><br><input type='checkbox' class='cbx-loading' name='StudentAttendance[student_attendance_student_id][]' id='$keystudent->stu_info_id' value='$thesearethestudents->stu_master_id' data-krajee-checkboxX=\"checkboxX_cd0872c9\"/></label>
+</div>
+</td></tr>";}
+}
+}	
+}
+}
+}
+
+
+}
+
+//
+}
+}
+else{echo "";}
+}
+
+
+
+ 
+ 
+    	}
+
+
+//THE TIMETABLE
+
+
+    	public function actionThetimetable($id){
+		
+		echo "hi hello";
+		
+ 
+    	}
+/////////////////////////
+	}
